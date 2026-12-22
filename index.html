@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Disziplin Testversion</title>
+<meta name="claude:search" content="Deutsche App für verbindliche Tagesziele. Man legt Ziel, Deadline, Nachweis und Zusatzaufgabe fest, besiegelt das Ziel und belegt es per Fokustimer, Foto oder Check-in vor Ort. Ein Verlauf zeigt die Erfüllungsquote der letzten 14 Tage. Blaue Handy-Oberfläche mit gelbem Akzent; Commitment-App, Habit-Tracker.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Disziplin">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--pen:light-dark(#2140d8,#1a2f9e);--bg:light-dark(#fff,#0f1433);--ink:light-dark(#10163a,#eef0ff);--soft:light-dark(#5a6080,#a9b0d6);--line:light-dark(#d9dcec,#2c3468);--fill:light-dark(#eef0fb,#1b2250);--mark:#ffe03d;--bad:light-dark(#c4213c,#ff8d9c);--link:light-dark(#2140d8,#aebaff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--pen);color:var(--ink);font:16px/1.45 "Schibsted Grotesk",system-ui,sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border:0;border-radius:12px;background:var(--fill);padding:10px 16px;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px;box-shadow:0 0 0 2px #10163a}
+h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
+.go{background:var(--pen);color:#fff;width:100%;min-height:52px}
+.txt{background:none;color:var(--link);width:100%}
+.s{color:var(--soft);font-size:14px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#app{height:100%;max-width:520px;margin:auto;display:flex;flex-direction:column;background:var(--bg);position:relative}
+</style>
+</head>
+<body>
+<div id="app">
+<style>
+header{background:var(--pen);color:#fff;padding:20px 20px 24px}
+header h1{font-size:40px;line-height:1.05;font-weight:800;margin:2px 0 26px}
+#line{position:relative;height:42px;margin-inline:8px;border-top:3px solid #ffffff66}
+#line i{position:absolute;top:-11px;width:19px;height:19px;margin-left:-9px;border-radius:50%;border:3px solid #fff;background:var(--pen)}
+#line i.done{background:#fff}#line i.missed{background:var(--bad);}#line i.pause{border-style:dashed}
+#line b{position:absolute;top:-19px;width:4px;height:35px;margin-left:-2px;background:var(--mark);border-radius:2px}
+#line span{position:absolute;top:18px;font-size:13px}
+</style>
+<p id="warn" class="err" style="padding:10px 20px" hidden>Speichern hat gerade nicht geklappt. Prüf deine Verbindung und lass die App offen.</p>
+<header><p id="date"></p><h1 id="big"></h1><div id="line"></div></header>
+<style>
+main{flex:1;overflow-y:auto;padding:20px 20px 28px}
+main h2{font-size:20px;margin:0 0 6px}main section+section{margin-top:28px}
+.goal{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:center;width:100%;text-align:left;background:none;border-radius:0;border-bottom:1px solid var(--line);padding:14px 0;font-weight:400}
+.goal h3{font-size:17px;line-height:1.3}.goal time{font-weight:800;font-size:18px;align-self:start}
+.tag{font-size:13px;font-weight:600;padding:4px 9px;border-radius:99px;background:var(--fill)}
+.tag.done{background:var(--pen);color:#fff}.tag.missed{color:var(--bad)}.tag.run{background:var(--mark);color:#10163a}
+.debt{background:var(--mark);color:#10163a;border-radius:16px;padding:16px;display:grid;gap:10px}.debt button{background:#10163a;color:#fff}
+.empty{padding:28px 0;display:grid;gap:12px}
+#bars{display:flex;gap:5px;height:150px;align-items:flex-end;margin-top:14px}
+#bars div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;height:100%;text-align:center;font-size:13px}
+#bars u{display:block;border-radius:4px;background:var(--pen)}#bars u.m{background:none;border:2px solid var(--bad)}#bars u.p{background:var(--line)}
+:root[data-theme=dark] #bars u:not(.m,.p){background:#7f93ff}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #bars u:not(.m,.p){background:#7f93ff}}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.nums b{display:block;font-size:34px;line-height:1.1}
+nav{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;padding:10px 16px;border-top:1px solid var(--line)}
+nav button{background:none;color:var(--soft)}nav [aria-current=page]{color:var(--link);text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:3px}
+nav #add{background:var(--pen);color:#fff;padding-inline:22px}
+</style>
+<main id="main"></main>
+<nav><button id="t-heute">Heute</button><button id="add">Neues Ziel</button><button id="t-verlauf">Verlauf</button></nav>
+<style>
+#veil{position:absolute;inset:0;background:#080c2699;display:flex;align-items:flex-end;z-index:2}
+#sheet{background:var(--bg);width:100%;max-height:94%;overflow-y:auto;border-radius:22px 22px 0 0;padding:20px;display:grid;gap:14px;animation:up .2s ease-out}
+@keyframes up{from{transform:translateY(40px)}}
+#sheet h2{font-size:26px;line-height:1.12;font-weight:800}
+label,legend{font-weight:600;display:block;margin-bottom:6px;padding:0}fieldset{border:0;margin:0;padding:0}
+input:not([type=file]){-webkit-appearance:none;appearance:none;text-align:left;width:100%;min-height:48px;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:8px 12px}
+.step{display:grid;grid-template-columns:72px 1fr 72px;gap:8px;margin-bottom:8px}.step input{text-align:center!important;font-size:22px;font-weight:800}input::-webkit-date-and-time-value{text-align:left}.wd{display:grid!important;grid-template-columns:repeat(7,1fr);gap:5px!important}.wd button{padding:8px 0!important}
+#map{position:relative;height:300px;border-radius:14px;overflow:hidden;background:var(--fill);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}#sheet #tiles img{position:absolute;left:0;top:0;width:256px;height:256px;max-width:none;max-height:none;border-radius:0}#ring,#pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none}#ring{border:2px solid #2140d8;background:#2140d822}#pin{width:18px;height:18px;background:#2140d8;border:3px solid #fff;box-shadow:0 0 0 2px #10163a}#zoom{position:absolute;right:10px;top:10px;display:grid;gap:6px}#zoom button{width:44px;padding:0;font-size:22px;background:#fff;color:#10163a}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips button{font-weight:400;font-size:15px;padding:8px 13px}.chips [aria-pressed=true]{background:var(--pen);color:#fff;font-weight:600}
+.pact{border:2px solid var(--link);border-radius:16px;padding:16px;font-size:19px;line-height:1.5}.pact b{font-weight:800}
+#pad{position:relative;height:170px;border:2px dashed var(--link);border-radius:16px;background:var(--fill);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+#pad::after{content:"";position:absolute;left:20px;right:20px;bottom:38px;border-top:2px solid var(--soft);opacity:.4;pointer-events:none}#padh{position:absolute;left:20px;bottom:10px;color:var(--soft);font-size:14px;pointer-events:none}
+#ink{display:block;width:100%;height:100%;overflow:hidden}#ink path,.sig path{fill:none;stroke:var(--link);stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.sig{margin:0;border-bottom:2px solid var(--line)}.sig svg{display:block;height:84px;max-width:100%}
+#tick{font-size:76px;font-weight:800;line-height:1;text-align:center;font-variant-numeric:tabular-nums;padding:14px 0}
+#sheet img,#sheet video{width:100%;max-height:260px;object-fit:cover;border-radius:14px}
+.file{background:var(--pen);color:#fff;border-radius:12px;min-height:52px;display:grid;place-items:center;margin:0;cursor:pointer}.file:focus-within{outline:3px solid var(--mark);outline-offset:2px}
+.file input{position:absolute;opacity:0;width:1px;height:1px}
+.err{color:var(--bad);font-weight:600}
+</style>
+<div id="veil" hidden><div id="sheet" role="dialog" aria-modal="true" aria-labelledby="st" tabindex="-1"></div></div>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),KEY='disziplin-2',DKEY='disziplin-entwurf',HERE=!!window.claude||window.top!==window,RAD=200,MIN=6e4;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const hm=t=>new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+const dk=t=>{const d=new Date(t);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const mid=o=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+o);return d};
+const PROOF={timer:'Fokustimer',place:'Standort',photo:'Live-Foto',self:'Selbst bestätigen'};
+const CONS=['Küche putzen','Wäsche machen','Bad putzen','Zimmer aufräumen'];
+const STATE={open:'Offen',done:'Geschafft',missed:'Verfehlt',pause:'Auszeit'};
+const fresh=()=>({v:1,n:1,ts:0,tab:'heute',run:null,goals:[],debts:[],missed:[],places:[],series:[]});
+let S=fresh(),sh=null,D={},prev=null,cam=null,msg='',busy=false,DR=null,acted=false,today=dk(Date.now());
+try{const x=JSON.parse(localStorage.getItem(KEY));if(x&&x.goals)S={...S,...x}}catch(e){}
+try{DR=JSON.parse(localStorage.getItem(DKEY))}catch(e){}
+const pure=()=>{const{ts,tab,...x}=S;return JSON.stringify({...x,goals:S.goals.map(({img,...g})=>g)})};
+let base=pure(),doc=null,sent='',writing=false;
+async function push(){
+ if(!doc||writing)return;const j=pure();if(j==sent)return;writing=true;
+ try{await doc.set({j,ts:S.ts});sent=j;$('warn').hidden=true}catch(e){$('warn').hidden=false;writing=false;return}
+ writing=false;push();
+}
+function save(){
+ for(const g of S.goals)if(g.sig&&g.due<Date.now()-30*864e5)delete g.sig;const j=pure();if(j!=base){base=j;if(acted)S.ts=Date.now()}acted=false;
+ for(;;){try{localStorage.setItem(KEY,JSON.stringify(S));break}catch(e){const g=S.goals.find(g=>g.img);if(!g){if(!HERE)$('warn').hidden=false;break}delete g.img}}
+ push();
+}
+const keep=()=>{try{DR?localStorage.setItem(DKEY,JSON.stringify(DR)):localStorage.removeItem(DKEY)}catch(e){}};
+async function cloud(){
+ if(!window.claude?.use)return;
+ try{const u=await claude.use('user'),db=await claude.use('db');if(!u||!db)return;
+ const d=db.doc('data/users/'+await u.id()+'/stand'),sn=await d.get();
+ if(!sn.exists&&sn.metadata?.fromCache)return;
+ const v=sn.exists&&sn.data();
+ if(v&&v.ts>S.ts){const im=new Map(S.goals.map(g=>[g.id,g.img])),tab=S.tab;S={...fresh(),...JSON.parse(v.j),ts:v.ts,tab};for(const g of S.goals)if(im.get(g.id))g.img=im.get(g.id);base=pure();sent=base;if(sh?.id&&!G(sh.id)||sh?.k=='missed'){sh=null;sheet()}}
+ doc=d;draw();tick()}catch(e){}
+}
+const G=id=>S.goals.find(g=>g.id==id);
+const on=k=>S.goals.filter(g=>dk(g.due)==k).sort((a,b)=>a.due-b.due);
+const cnt=l=>['done','missed','pause'].map(k=>l.filter(g=>g.st==k).length);
+const left=()=>S.run?Math.max(0,Math.ceil((S.run.end-Date.now())/1000)):0;
+const mmss=s=>{const p=n=>String(n).padStart(2,'0'),h=Math.floor(s/3600);return(h?h+':':'')+p(Math.floor(s/60)%60)+':'+p(s%60)};
+const dur=m=>m<60?m+' Min.':Math.floor(m/60)+' Std.'+(m%60?' '+m%60+' Min.':'');
+const WD=['So','Mo','Di','Mi','Do','Fr','Sa'],WO=[1,2,3,4,5,6,0];
+const wdays=a=>a.length==7?'Jeden Tag':WO.filter(d=>a.includes(d)).map(d=>WD[d]).join(', ');
+const at=(d,t)=>{const x=new Date(d),[h,m]=t.split(':');x.setHours(+h,+m,0,0);return+x};
+const nxt=k=>{const[y,m,d]=k.split('-');return dk(new Date(+y,m-1,+d+1))};
+const day=k=>{const[y,m,d]=k.split('-');return new Date(+y,m-1,+d)};
+function spawn(){
+ let ch=false;const end=dk(mid(1)),old=dk(mid(-14));
+ for(const q of S.series){if(q.last<old)q.last=old;
+  while(q.last<end){q.last=nxt(q.last);ch=true;const d=day(q.last),due=at(d,q.time);
+   if(!q.off&&q.days.includes(d.getDay())&&due>q.made+q.min*MIN)S.goals.push(goal(q,due,{sid:q.id}))}}
+ return ch;
+}
+const need=g=>PROOF[g.proof]+(g.proof=='place'?': '+g.pl:'')+(g.min?', '+dur(g.min):'');
+const dist=(a,b)=>{const r=Math.PI/180,x=Math.sin((b.lat-a.lat)*r/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin((b.lon-a.lon)*r/2)**2;return 12742e3*Math.asin(Math.sqrt(x))};
+
+function draw(){
+ save();
+ $('date').textContent=new Date().toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'});
+ for(const t of['heute','verlauf'])S.tab==t?$('t-'+t).setAttribute('aria-current','page'):$('t-'+t).removeAttribute('aria-current');
+ const l=on(dk(Date.now())),op=l.filter(g=>g.st=='open').length;
+ const days=[...Array(14)].map((_,i)=>mid(i-13)),c=days.map(d=>cnt(on(dk(d)))),sum=i=>c.reduce((a,x)=>a+x[i],0),tot=sum(0)+sum(1);
+ $('big').textContent=S.tab=='verlauf'?(tot?Math.round(sum(0)/tot*100)+' % geschafft':'Noch keine Quote'):!l.length?'Noch kein Ziel':op?(op==1?'Noch 1 Ziel offen':'Noch '+op+' Ziele offen'):'Alles entschieden';
+ const pos=t=>Math.min(100,Math.max(0,((t-mid(0))/36e5-6)/18*100));
+ $('line').innerHTML=l.map(g=>`<i class="${g.st}" style="left:${pos(g.due)}%"></i>`).join('')+`<b style="left:${pos(Date.now())}%"></b><span style="left:0">6 Uhr</span><span style="right:0">24 Uhr</span>`;
+ $('main').innerHTML=S.tab=='heute'?heute(l):verlauf(days,c,sum);
+}
+const row=(g,d)=>{const r=S.run&&S.run.id==g.id;return `<button class="goal" data-a="goal" data-i="${g.id}"><time>${d?new Date(g.due).toLocaleDateString('de-DE',{day:'numeric',month:'numeric'}):hm(g.due)}</time><span><h3>${esc(g.t)}</h3><span class="s">${esc(need(g))}</span></span><span class="tag ${r||g.inAt&&g.st=='open'?'run':g.st}"${r?' id="mini"':''}>${r?mmss(left()):g.inAt&&g.st=='open'?'Vor Ort':STATE[g.st]}</span></button>`};
+function heute(l){
+ const m=on(dk(mid(1)));
+ return S.debts.map((x,i)=>`<section class="debt"><div><h2>Noch fällig: ${esc(x.c)}</h2><p>Weil verfehlt: ${esc(x.t)}</p></div><button data-a="paid" data-i="${i}">Zusatzaufgabe erledigt</button></section>`).join('')
+ +`<section>${l.map(g=>row(g)).join('')||'<div class="empty"><h2>Womit fängst du heute an?</h2><p>Ein kleines Ziel, das du sicher schaffst, reicht.</p><button class="go" data-a="new">Ziel festlegen</button></div>'}</section>`
+ +(m.length?`<section><h2>Morgen</h2>${m.map(g=>row(g)).join('')}</section>`:'')
+ +(S.series.length?`<section><h2>Jede Woche</h2>${S.series.map(q=>`<button class="goal" style="grid-template-columns:1fr auto" data-a="series" data-i="${q.id}"><span><h3>${esc(q.t)}</h3><span class="s">${wdays(q.days)} bis ${q.time}. ${esc(need(q))}</span></span><span class="tag">${q.off?'Pausiert':'Aktiv'}</span></button>`).join('')}</section>`:'');
+}
+function verlauf(days,c,sum){
+ const max=Math.max(3,...c.map(x=>x[0]+x[1]+x[2])),last=S.goals.filter(g=>g.st!='open').sort((a,b)=>b.due-a.due).slice(0,20);
+ return `<section><h2>Letzte 14 Tage</h2><div class="nums"><p><b>${sum(0)}</b>geschafft</p><p><b>${sum(1)}</b>verfehlt</p><p><b>${sum(2)}</b>Auszeit</p></div>
+ <div id="bars">${c.map((x,i)=>`<div>${[['p',2],['m',1],['',0]].map(([k,j])=>x[j]?`<u class="${k}" style="height:${x[j]/max*78}%"></u>`:'').join('')}${days[i].toLocaleDateString('de-DE',{weekday:'narrow'})}</div>`).join('')}</div>
+ <p class="s" style="margin-top:10px">Gefüllt: geschafft. Rot umrandet: verfehlt. Grau: Auszeit, zählt nicht zur Quote.</p></section>
+ ${last.length?`<section><h2>Zuletzt</h2>${last.map(g=>row(g,1)).join('')}</section>`:''}
+`;
+}
+const soon=()=>{const n=new Date(),d=new Date(Math.ceil((+n+120*MIN)/(5*MIN))*5*MIN);return dk(d)!=dk(n)?'23:59':d.toTimeString().slice(0,5)};
+const dueOf=()=>at(mid(D.day=='1'?1:0),D.time);
+const PRE=[{t:'Gym',proof:'place',min:60,pl:'Gym'},{t:'Lernen',proof:'timer',min:50},{t:'Zimmer aufräumen',proof:'photo',min:0}];
+const presets=()=>{const a=[];for(const g of [...S.goals].reverse())if(a.length<6&&!a.some(x=>x.t.toLowerCase()==g.t.toLowerCase()))a.push({t:g.t,proof:g.proof,min:g.min,pl:g.pl||'',cons:g.cons,time:new Date(g.due).toTimeString().slice(0,5)});for(const p of PRE)if(a.length<4&&!a.some(x=>x.t.toLowerCase()==p.t.toLowerCase()))a.push(p);return a};
+const step=(q)=>`<div class="step"><button type="button" data-a="step" data-v="-5" aria-label="5 Minuten weniger">−5</button><input type="number" id="f-min" inputmode="numeric" min="0" max="600" aria-label="Minuten" value="${D.min}"><button type="button" data-a="step" data-v="5" aria-label="5 Minuten mehr">+5</button></div>${chips('min',q.map(m=>[m,m?dur(m):'Nur ankommen']))}`;
+const chips=(k,o)=>`<div class="chips">${o.map(([v,l])=>`<button type="button" data-a="pick" data-k="${k}" data-v="${esc(v)}" aria-pressed="${D[k]==v}">${esc(l)}</button>`).join('')}</div>`;
+const err=()=>`<p class="err" id="err" role="alert">${esc(msg)}</p>`;
+const sigOf=g=>g.sig||S.series.find(q=>q.id==g.sid)?.sig;
+const sig=x=>x?`<figure class="sig"><svg viewBox="0 0 ${+x.w} ${+x.h}" role="img" aria-label="Deine Unterschrift"><path d="${esc(x.d)}"/></svg></figure>`:'';
+const file=(l,alt)=>`<label class="file"${alt?' style="background:var(--fill);color:var(--ink);font-weight:600"':''}>${l}<input type="file" id="f-pic" accept="image/*" capture="environment"></label>`;
+function sheet(){
+ $('veil').hidden=!sh;if(!sh)return;
+ const g=sh.id&&G(sh.id),x='<button class="txt" data-a="close">Schließen</button>';let h='';
+ if(sh.k=='new'){
+  if(!D.time)D.time=soon();D.days=D.days||[];const pk=D.lat!=null||P(D.pl||'')?.lat!=null;
+  h=`<h2 id="st">Was nimmst du dir vor?</h2>
+  ${D.sid?'':`<fieldset><legend>Vorlagen</legend><div class="chips">${presets().map((p,i)=>`<button type="button" data-a="preset" data-i="${i}">${esc(p.t)}</button>`).join('')}</div></fieldset>`}
+  <div><label for="f-t">Ziel</label><input type="text" id="f-t" maxlength="80" placeholder="z. B. Vorlesung 5 nacharbeiten" value="${esc(D.t)}"></div>
+  <fieldset><legend>Nachweis</legend>${chips('proof',Object.entries(PROOF))}</fieldset>
+  ${D.proof=='timer'?`<fieldset><legend>Fokuszeit in Minuten</legend>${step([25,50,90,120,180])}</fieldset>`:''}
+  ${D.proof=='place'?`<div><label for="f-pl">Ort</label><input type="text" id="f-pl" maxlength="30" placeholder="z. B. Gym oder Bibliothek" value="${esc(D.pl)}"><div style="margin-top:8px">${chips('pl',S.places.map(p=>[p.name,p.name]))}</div>${HERE?'<p class="s">Die Karte geht nur in der selbst gehosteten Version. Hier belegst du den Ort mit einem Foto.</p>':`<button type="button" data-a="map" style="width:100%;margin-top:8px">${pk?'Ort auf der Karte ändern':'Ort auf der Karte wählen'}</button>`}</div><fieldset><legend>Wie lange dort bleiben, in Minuten</legend>${step([0,45,60,90,120])}</fieldset>`:''}
+  ${D.sid?'':`<fieldset><legend>Wann</legend>${chips('day',[['0','Heute'],['1','Morgen'],['w','Jede Woche']])}</fieldset>`}
+  ${D.day=='w'?`<fieldset><legend>An diesen Tagen</legend><div class="chips wd">${WO.map(d=>`<button type="button" data-a="wd" data-v="${d}" aria-pressed="${D.days.includes(d)}">${WD[d]}</button>`).join('')}</div></fieldset>`:''}
+  <div><label for="f-time">Spätestens um</label><input type="time" id="f-time" value="${D.time}"></div>
+  <fieldset><legend>Wenn du es nicht schaffst</legend>${chips('cons',[...CONS.map(c=>[c,c]),['own','Eigene']])}</fieldset>
+  ${D.cons=='own'?`<div><label for="f-own">Deine Zusatzaufgabe</label><input type="text" id="f-own" maxlength="60" value="${esc(D.own)}"></div>`:''}
+  ${err()}<button class="go" data-a="check">Weiter</button><button class="txt" data-a="close">Später weitermachen</button>${D.t?'<button class="txt" data-a="drop">Entwurf verwerfen</button>':''}`;
+ }
+ if(sh.k=='pact')h=`<h2 id="st">Deine Vereinbarung</h2><p class="pact">Ich erledige ${D.day=='w'?(D.days.length==7?'jeden Tag':'jede Woche am <b>'+wdays(D.days)+'</b>'):D.day=='1'?'morgen':'heute'} bis <b>${D.time}</b>: <b>${esc(D.t)}</b>. Nachweis: <b>${esc(need(mk()).replace(/\.$/,""))}</b>. Sonst: <b>${esc(D.cons=='own'?D.own:D.cons)}</b>.</p>
+  <p>${D.sid?'Die Änderung gilt ab übermorgen. Heute und morgen bleibt es wie vereinbart.':D.day=='w'?'Du kannst die Wiederholung jederzeit ändern oder beenden, das gilt aber erst ab übermorgen.':'Danach kannst du das Ziel nicht mehr ändern oder löschen.'} Bei echten Gründen gibt es eine Auszeit.</p>
+  <div id="pad"><svg id="ink" role="img" aria-label="Unterschriftenfeld, mit dem Finger unterschreiben"><path/></svg><span id="padh">Hier unterschreiben</span></div><button data-a="wipe">Neu ansetzen</button><button class="go" id="sealb" data-a="seal" disabled>Mit Unterschrift besiegeln</button><button class="txt" data-a="back">Noch mal ändern</button>`;
+ if(sh.k=='goal'&&g){
+  const r=S.run&&S.run.id==g.id,late=Date.now()+(g.min||0)*MIN>g.due;let b='';
+  if(g.st=='open'){
+   if(g.proof=='timer')b=r?`<div id="tick" role="timer">${mmss(left())}</div><p>Du kannst das Handy sperren und weglegen, der Timer läuft weiter.</p><button data-a="stop">Abbrechen</button>`
+    :late?`<p class="err">${dur(g.min)} passen nicht mehr vor ${hm(g.due)}.</p>`
+    :`<div id="tick">${mmss(g.min*60)}</div><button class="go" data-a="start"${S.run?' disabled':''}>${S.run?'Es läuft schon ein Timer':'Fokus starten'}</button>`;
+   if(g.proof=='photo')b=prev?`<img src="${prev}" alt="Dein Nachweisfoto"><p>Erkennst du darauf, dass das Ziel erledigt ist?</p><button class="go" data-a="photo-ok">Ja, einreichen</button>${HERE?file('Neues Foto',1):'<button data-a="cam">Neues Foto</button>'}`
+    :cam?`<video id="vid" autoplay playsinline muted></video><button class="go" data-a="shot">Foto aufnehmen</button>`
+    :HERE?file('Foto aufnehmen')+'<p class="s">Datum und Uhrzeit kommen automatisch ins Foto.</p>'
+    :`<button class="go" data-a="cam">Kamera öffnen</button><p class="s">Nur Live-Fotos, keine Bilder aus der Galerie. Datum und Uhrzeit kommen automatisch ins Foto.</p>`;
+   if(g.proof=='place'){const w=g.inAt?Math.ceil((g.inAt+g.min*MIN-Date.now())/MIN):0;
+    b=!g.inAt&&late?`<p class="err">${dur(g.min)} vor Ort passen nicht mehr vor ${hm(g.due)}.</p>`
+    :(g.inAt?`<p>Eingecheckt um <b>${hm(g.inAt)}</b>. ${w>0?`Auschecken geht ab <b>${hm(g.inAt+g.min*MIN)}</b>, am selben Ort.`:'Du kannst jetzt auschecken.'}</p>`:'')+(HERE&&w<=0?file(g.inAt?'Foto machen und auschecken':g.min?'Foto machen und einchecken':'Foto vor Ort machen')+'<p class="s">GPS ist in dieser Version gesperrt. Mach stattdessen ein Foto, auf dem man den Ort erkennt.</p>':`<button class="go" data-a="geo"${busy||w>0?' disabled':''}>${busy?'Standort wird bestimmt …':g.inAt?'Auschecken':g.min?'Einchecken':'Ich bin da'}</button>`);}
+   if(g.proof=='self')b=`<button class="go" data-a="self">Ja, ich habe es erledigt</button>`;
+   b+=err();if(!r)b+=`<button data-a="pause">Auszeit nehmen</button>`;
+  }else b=(g.img?`<img src="${g.img}" alt="Dein Nachweisfoto">`:'')+`<p>${g.st=='done'?'Geschafft um '+hm(g.at)+'.'+(g.d!=null?` Gemessen: ${g.d} m vom Ort entfernt, auf ${g.acc} m genau.`:''):g.st=='pause'?'Auszeit: '+esc(g.why):'Verfehlt. Vereinbart war: '+esc(g.cons)+'.'}</p>`+(g.st=='missed'?'<button data-a="pause">Es gab einen echten Grund</button>':'');
+  h=`<div><h2 id="st">${esc(g.t)}</h2><p class="s" style="margin-top:6px">${new Date(g.due).toLocaleDateString('de-DE',{weekday:'long'})} bis ${hm(g.due)}. ${esc(need(g).replace(/\.$/,""))}. Sonst: ${esc(g.cons)}</p></div>${sig(sigOf(g))}${b}${x}`;
+ }
+ if(sh.k=='series'){const q=S.series.find(q=>q.id==sh.sid);h=`<div><h2 id="st">${esc(q.t)}</h2><p style="margin-top:6px">${wdays(q.days)} bis ${q.time}. ${esc(need(q).replace(/\.$/,''))}. Sonst: ${esc(q.cons)}</p></div>${sig(q.sig)}<p class="s">Alles hier gilt ab übermorgen. Heute und morgen sind schon besiegelt.</p><button class="go" data-a="sedit">Ändern</button><button data-a="soff">${q.off?'Fortsetzen':'Pausieren'}</button><button data-a="send">Wiederholung beenden</button>${x}`}
+ if(sh.k=='map')h=`<h2 id="st">Wo ist das?</h2><form id="mf" style="display:flex;gap:8px"><input type="search" id="f-q" placeholder="Adresse oder Name" aria-label="Adresse oder Name suchen" enterkeyhint="search"><button style="flex:none">Suchen</button></form><div id="hits" class="chips"></div>
+  <div id="map" aria-label="Karte, zum Verschieben ziehen"><div id="tiles"></div><i id="ring"></i><b id="pin"></b><div id="zoom"><button type="button" data-a="zoom" data-v="1" aria-label="Vergrößern">+</button><button type="button" data-a="zoom" data-v="-1" aria-label="Verkleinern">−</button></div></div>
+  <p class="s">Verschieb die Karte, bis der Punkt auf dem Ort liegt. Im Kreis (${RAD} m) kannst du einchecken. Karte: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a></p>${err()}
+  <button data-a="mine"${busy?' disabled':''}>Zu meinem Standort</button><button class="go" data-a="mapok">Diesen Ort nehmen</button><button class="txt" data-a="new">Zurück</button>`;
+ if(sh.k=='pause')h=`<h2 id="st">Was ist dazwischengekommen?</h2>${chips('why',['Arbeit','Krankheit','Familie','Technisches Problem','Anderer Grund'].map(w=>[w,w]))}<p>Das Ziel zählt dann neutral und die Zusatzaufgabe entfällt. Im Verlauf bleibt die Auszeit sichtbar.</p><button class="go" data-a="pause-ok"${D.why?'':' disabled'}>Auszeit eintragen</button><button class="txt" data-a="close">Doch nicht</button>`;
+ if(sh.k=='missed')h=`<h2 id="st">${sh.ids.length>1?sh.ids.length+' Ziele verfehlt':'Ziel verfehlt'}</h2>${sh.ids.map(i=>`<p class="pact"><b>${esc(G(i).t)}</b><br>Jetzt fällig: ${esc(G(i).cons)}</p>`).join('')}<p>Kein Drama: Erledige die Zusatzaufgabe, dann ist es abgehakt. Gab es einen echten Grund, tippe das Ziel in „Heute“ oder „Verlauf“ an.</p><button class="go" data-a="close">Verstanden</button>`;
+ $('sheet').innerHTML=h;if(sh.k=='map')tiles();if(sh.k=='pact')ink=[];if(cam&&$('vid'))$('vid').srcObject=cam;
+}
+const stopCam=()=>{cam?.getTracks().forEach(t=>t.stop());cam=null};
+const open=s=>{stopCam();msg='';sh=s;sheet();$('sheet').scrollTop=0;$('sheet').focus()};
+function close(){stopCam();prev=null;if(DR&&/new|pact/.test(sh?.k)){DR.open=false;keep()}sh=null;msg='';if(S.missed.length){const ids=S.missed;S.missed=[];draw();return open({k:'missed',ids})}sheet();draw()}
+const done=(g,at)=>{g.st='done';g.at=at||Date.now()};
+function tick(){
+ let ch=spawn();const n=Date.now();
+ if(S.run&&n>=S.run.end){const g=G(S.run.id);if(g&&g.st=='open')done(g,S.run.end);S.run=null;ch=true}
+ for(const g of S.goals)if(g.st=='open'&&g.due<=n){g.st='missed';if(!g.sid||!S.debts.some(d=>d.sid==g.sid))S.debts.push({id:g.id,sid:g.sid,t:g.t,c:g.cons});S.missed.push(g.id);if(S.run?.id==g.id)S.run=null;ch=true}
+ if(dk(n)!=today){today=dk(n);ch=true}
+ if(ch){draw();if(sh?.k=='goal'&&G(sh.id).st!='open'){stopCam();prev=null;sheet()}}
+ if(!sh&&S.missed.length)close();
+ if(S.run){const t=mmss(left());if($('mini'))$('mini').textContent=t;if(sh?.k=='goal'&&sh.id==S.run.id&&$('tick'))$('tick').textContent=t}
+}
+function locate(ok){
+ if(busy)return;const at=sh;busy=true;msg='';sheet();
+ const end=m=>{busy=false;if(sh!==at)return;msg=m||'';sheet()};
+ if(!navigator.geolocation)return end('Dieser Browser kann keinen Standort bestimmen.');
+ navigator.geolocation.getCurrentPosition(p=>{const c=p.coords;if(c.accuracy>RAD)return end(`Der Standort ist nur auf ${Math.round(c.accuracy)} m genau. Geh ans Fenster oder nach draußen und versuch es noch mal.`);busy=false;if(sh===at)ok({lat:c.latitude,lon:c.longitude,acc:Math.round(c.accuracy)},end)},
+ e=>end(e.code==1?'Der Zugriff auf den Standort ist blockiert. Erlaube ihn in den iPhone-Einstellungen unter Datenschutz, Ortungsdienste, Safari-Websites.':'Der Standort war gerade nicht verfügbar. Versuch es noch mal.'),{enableHighAccuracy:true,maximumAge:0,timeout:20000});
+}
+const goal=(q,due,o)=>{const p=q.pl&&P(q.pl);return{id:S.n++,t:q.t,due,made:Date.now(),proof:q.proof,min:q.min,cons:q.cons,st:'open',...(q.proof=='place'?{pl:q.pl,...(p?.lat!=null?{lat:p.lat,lon:p.lon}:{})}:{}),...o}};
+const mk=()=>({t:D.t,proof:D.proof,min:/timer|place/.test(D.proof)?+D.min:0,cons:D.cons=='own'?D.own:D.cons,...(D.proof=='place'?{pl:D.pl}:{})});
+const tight=()=>D.day!='w'&&dueOf()<=Date.now()+Math.max(1,mk().min)*MIN;
+let ink=[],pen=null;
+const inkD=()=>ink.map(l=>'M'+l.map(p=>p.join(' ')).join('L')+(l.length==1?'l.1 0':'')).join('');
+const signed=()=>{let n=0;for(const l of ink)for(let i=1;i<l.length;i++)n+=Math.hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]);const xs=ink.flat().map(p=>p[0]);return n>120&&Math.max(...xs)-Math.min(...xs)>50};
+const inkDraw=()=>{$('ink').firstChild.setAttribute('d',inkD());$('padh').hidden=ink.length>0;$('sealb').disabled=!signed()};
+const inkAt=e=>{const b=$('pad').getBoundingClientRect();return[Math.round(e.clientX-b.left),Math.round(e.clientY-b.top)]};
+const seal=()=>{if(sh?.k!='pact'||!signed())return;const pad=$('pad'),sg={w:pad.clientWidth,h:pad.clientHeight,d:inkD()};if(tight()){open({k:'new'});msg='Die Uhrzeit ist inzwischen zu knapp. Wähl eine spätere.';return sheet()}
+ acted=true;if(D.proof=='place'){let p=P(D.pl);if(!p)S.places.push(p={name:D.pl});if(D.lat!=null){p.lat=D.lat;p.lon=D.lon}}
+ if(D.day=='w'){const q={...mk(),sig:sg,days:[...D.days],time:D.time,made:Date.now()},o=D.sid&&S.series.find(q=>q.id==D.sid);if(o){delete o.pl;Object.assign(o,q)}else S.series.push({id:S.n++,last:dk(mid(-1)),...q})}
+ else S.goals.push(goal(mk(),dueOf(),{sig:sg}));
+ spawn();DR=null;keep();S.tab='heute';close()};
+const P=n=>S.places.find(p=>p.name.toLowerCase()==n.toLowerCase());
+let M=null;
+const px=()=>{const n=256*2**M.z,l=M.lat*Math.PI/180;return[(M.lon+180)/360*n,(1-Math.asinh(Math.tan(l))/Math.PI)/2*n]};
+const go=(x,y)=>{const n=256*2**M.z;M.lon=x/n*360-180;M.lat=Math.atan(Math.sinh(Math.PI*(1-2*y/n)))*180/Math.PI};
+function tiles(){
+ const m=$('map');if(!m)return;const w=m.clientWidth,h=m.clientHeight,[cx,cy]=px(),x0=cx-w/2,y0=cy-h/2,box=$('tiles'),want=new Set(),lim=2**M.z;
+ for(let x=Math.floor(x0/256);x*256<x0+w;x++)for(let y=Math.floor(y0/256);y*256<y0+h;y++){if(x<0||y<0||x>=lim||y>=lim)continue;
+  const k=M.z+'/'+x+'/'+y;want.add(k);let i=box.querySelector(`[data-t="${k}"]`);if(!i){i=new Image();i.alt='';i.draggable=false;i.dataset.t=k;i.onerror=()=>{if($('err'))$('err').textContent='Die Karte lädt gerade nicht. Prüf deine Verbindung.'};i.src='https://tile.openstreetmap.org/'+k+'.png';box.append(i)}
+  i.style.transform=`translate(${Math.round(x*256-x0)}px,${Math.round(y*256-y0)}px)`}
+ for(const i of[...box.children])if(!want.has(i.dataset.t))i.remove();
+ const q=2*RAD/(156543.034*Math.cos(M.lat*Math.PI/180)/2**M.z);$('ring').style.width=$('ring').style.height=q+'px';
+}
+const pt=new Map();let pinch=0;
+const gap=()=>{const[a,b]=[...pt.values()];return Math.hypot(a.x-b.x,a.y-b.y)};
+$('sheet').addEventListener('pointerdown',e=>{if(!e.target.closest('#map')||e.target.closest('#zoom'))return;pt.set(e.pointerId,{x:e.clientX,y:e.clientY});if(pt.size==2)pinch=gap()});
+addEventListener('pointermove',e=>{const o=pt.get(e.pointerId);if(!o||!$('map'))return;const n={x:e.clientX,y:e.clientY};
+ if(pt.size==1){const[x,y]=px();go(x-n.x+o.x,y-n.y+o.y);pt.set(e.pointerId,n);tiles()}
+ else{pt.set(e.pointerId,n);const f=gap()/pinch;if(f>1.6||f<.62){M.z=Math.min(18,Math.max(5,M.z+(f>1?1:-1)));pinch=gap();tiles()}}});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>pt.delete(e.pointerId));
+addEventListener('resize',()=>tiles());
+$('sheet').addEventListener('submit',async e=>{e.preventDefault();const q=$('f-q').value.trim();if(!q)return;$('err').textContent='';$('hits').textContent='Suche läuft …';
+ try{const l=await(await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=de&q='+encodeURIComponent(q))).json();if(!$('hits'))return;
+ $('hits').innerHTML=l.length?l.map(o=>`<button type="button" data-a="hit" data-lat="${+o.lat}" data-lon="${+o.lon}">${esc(o.display_name.split(', ').slice(0,4).join(', '))}</button>`).join(''):'Nichts gefunden. Versuch es mit Straße und Stadt.'}
+ catch(x){if($('hits'))$('hits').textContent='Die Suche klappt gerade nicht. Verschieb die Karte von Hand.'}});
+const snap=(v,w,h)=>{const c=document.createElement('canvas'),f=Math.min(1,700/Math.max(w,h)),x=c.getContext('2d');c.width=w*f;c.height=h*f;x.drawImage(v,0,0,c.width,c.height);const t=new Date().toLocaleString('de-DE',{dateStyle:'short',timeStyle:'short'});x.font='600 22px system-ui';x.fillStyle='#ffe03d';x.fillRect(0,c.height-38,x.measureText(t).width+24,38);x.fillStyle='#10163a';x.fillText(t,12,c.height-11);return c.toDataURL('image/jpeg',.6)};
+const A={
+new(){D=DR||(DR={t:'',proof:'timer',min:25,day:'0',time:'',days:[],pl:'',cons:CONS[0],own:''});DR.open=true;keep();open({k:'new'})},drop(){DR=null;keep();close()},
+ close,back(){open({k:'new'})},goal(b){prev=null;open({k:'goal',id:+b.dataset.i})},
+ pick(b){const{k,v}=b.dataset;D[k]=k=='min'?+v:v;if(k=='proof')D.min=v=='timer'?25:0;if(k=='pl')D.lat=D.lon=null;keep();sheet();[...document.querySelectorAll('#sheet [data-k]')].find(e=>e.dataset.k==k&&e.dataset.v==v)?.focus()},
+ check(){D.t=D.t.trim();D.own=D.own.trim();D.pl=D.pl.trim();D.min=Math.min(600,Math.max(D.proof=='timer'?1:0,Math.round(+D.min)||0));
+  const tm=D.time?+D.time.slice(0,2)*60+ +D.time.slice(3):0;
+  msg=!D.t?'Schreib kurz auf, was du erledigen willst.':D.proof=='place'&&!D.pl?'Schreib auf, an welchem Ort.':D.day=='w'&&!D.days.length?'Wähl mindestens einen Wochentag.':!D.time?'Wähl eine Uhrzeit.':D.day=='w'&&tm<mk().min?`Vor ${D.time} passen an einem Tag keine ${dur(mk().min)}`:tight()?(D.day=='0'&&dueOf()<=Date.now()?`${D.time} ist heute schon vorbei.`:`Bis ${D.time} passt das nicht mehr. Wähl eine spätere Uhrzeit.`):D.cons=='own'&&!D.own?'Schreib deine Zusatzaufgabe auf.':'';msg?$('err').textContent=msg:open({k:'pact'})},
+ seal,wipe(){ink=[];inkDraw()},
+ step(b){D.min=Math.min(600,Math.max(D.proof=='timer'?5:0,(+D.min||0)+ +b.dataset.v));keep();$('f-min').value=D.min;document.querySelectorAll('#sheet [data-k=min]').forEach(e=>e.setAttribute('aria-pressed',e.dataset.v==D.min))},
+ wd(b){const d=+b.dataset.v;D.days=D.days.includes(d)?D.days.filter(x=>x!=d):[...D.days,d];keep();b.setAttribute('aria-pressed',D.days.includes(d))},
+ preset(b){const p=presets()[b.dataset.i],own=p.cons&&!CONS.includes(p.cons);Object.assign(D,{pl:'',lat:null,lon:null},p,p.cons?{cons:own?'own':p.cons,own:own?p.cons:''}:{});keep();sheet()},
+ series(b){open({k:'series',sid:+b.dataset.i})},
+ sedit(){const q=S.series.find(q=>q.id==sh.sid),own=!CONS.includes(q.cons);DR={sid:q.id,t:q.t,proof:q.proof,min:q.min,day:'w',days:[...q.days],time:q.time,pl:q.pl||'',cons:own?'own':q.cons,own:own?q.cons:''};A.new()},
+ soff(){const q=S.series.find(q=>q.id==sh.sid);q.off=!q.off;close()},send(){S.series=S.series.filter(q=>q.id!=sh.sid);if(DR?.sid==sh.sid){DR=null;keep()}close()},
+ map(){const p=D.lat!=null?D:P(D.pl||'');M=p?.lat!=null?{lat:p.lat,lon:p.lon,z:16}:{lat:51.2217,lon:6.7762,z:12};open({k:'map'})},
+ zoom(b){M.z=Math.min(18,Math.max(5,M.z+ +b.dataset.v));tiles()},
+ mine(){locate((p,end)=>{M={lat:p.lat,lon:p.lon,z:16};end()})},
+ hit(b){M={lat:+b.dataset.lat,lon:+b.dataset.lon,z:16};$('hits').innerHTML='';tiles()},
+ mapok(){D.lat=M.lat;D.lon=M.lon;keep();A.new()},
+ geo(){const g=G(sh.id);locate((p,end)=>{if(g.lat==null){let q=P(g.pl);if(!q)S.places.push(q={name:g.pl});if(q.lat==null){q.lat=p.lat;q.lon=p.lon}g.lat=q.lat;g.lon=q.lon}const d=Math.round(dist(p,g));if(d>RAD)return end(`Du bist noch ${d>=1000?(d/1000).toFixed(1).replace('.',',')+' km':d+' m'} von ${g.pl} entfernt.`);
+  if(Date.now()>=g.due)return tick();if(g.min&&!g.inAt){g.inAt=Date.now();draw();return sheet()}g.d=d;g.acc=p.acc;done(g);draw();sheet()})},
+ start(){S.run={id:sh.id,end:Date.now()+G(sh.id).min*MIN};draw();sheet()},stop(){S.run=null;draw();sheet()},
+ self(){done(G(sh.id));close()},
+ async cam(){prev=null;msg='';const at=sh;try{const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});if(sh!==at)return s.getTracks().forEach(t=>t.stop());stopCam();cam=s}catch(e){msg='Die Kamera ist nicht verfügbar. Erlaube sie in den iPhone-Einstellungen bei Safari unter Kamera.'}if(sh===at)sheet()},
+ shot(){const v=$('vid');if(!v.videoWidth)return;prev=snap(v,v.videoWidth,v.videoHeight);stopCam();sheet()},
+ 'photo-ok'(){const g=G(sh.id);g.img=prev;done(g);close()},
+ pause(){D={why:''};open({k:'pause',id:sh.id})},
+ 'pause-ok'(){const g=G(sh.id);g.st='pause';g.why=D.why;S.debts=S.debts.filter(d=>d.id!=g.id);close()},
+ paid(b){S.debts.splice(+b.dataset.i,1);draw()}
+};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b){acted=true;A[b.dataset.a](b)}else if(e.target.id=='veil')close();});
+$('add').onclick=A.new;
+for(const t of['heute','verlauf'])$('t-'+t).onclick=()=>{S.tab=t;draw();$('main').scrollTop=0};
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&sh)close()});
+$('sheet').addEventListener('pointerdown',e=>{if(pen!=null||!e.target.closest('#pad'))return;pen=e.pointerId;ink.push([inkAt(e)]);inkDraw()});
+addEventListener('pointermove',e=>{if(e.pointerId!==pen||!$('pad'))return;const l=ink[ink.length-1],p=inkAt(e),o=l[l.length-1];if(Math.hypot(p[0]-o[0],p[1]-o[1])<3||ink.flat().length>600)return;l.push(p);inkDraw()});
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(e.pointerId===pen)pen=null});
+$('sheet').addEventListener('input',e=>{const k={'f-t':'t','f-own':'own','f-time':'time','f-min':'min','f-pl':'pl'}[e.target.id];if(k){D[k]=e.target.value;if(k=='pl')D.lat=D.lon=null;keep()}});
+$('sheet').addEventListener('change',e=>{if(e.target.id!='f-pic'||!e.target.files[0])return;
+ const at=sh,u=URL.createObjectURL(e.target.files[0]),im=new Image();
+ im.onerror=()=>{msg='Das Foto lässt sich nicht öffnen. Versuch es noch mal.';if(sh===at)sheet()};
+ im.onload=()=>{const pic=snap(im,im.width,im.height);URL.revokeObjectURL(u);if(sh!==at)return;const g=G(sh.id);msg='';if(g.st!='open'||Date.now()>=g.due)return tick();
+  if(g.proof!='place')prev=pic;else{acted=true;if(g.min&&!g.inAt)g.inAt=Date.now();else done(g);g.img=pic;draw()}sheet()};im.src=u});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){tick();draw();if(sh?.k=='goal'&&!cam&&!prev)sheet()}});
+const boot=d=>{if(d?.S){S={...fresh(),...d.S};base=pure();DR=d.DR}draw();if(DR?.open)A.new();tick();setInterval(tick,1000);cloud()};
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,DR}));
+hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script>
+</body>
+</html>
